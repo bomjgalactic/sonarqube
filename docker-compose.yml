@@ -1,0 +1,49 @@
+services:
+  sonar-ce:
+    image: sonarqube:26.8.0.126808-community
+    hostname: sonarqube
+    container_name: sonar-ce
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500m"
+        max-file: "4"
+    depends_on:
+      sonar-ce-pg:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: ${SONAR_CE_JDBC_URL}
+      SONAR_JDBC_USERNAME: ${SONAR_CE_DB_USER}
+      SONAR_JDBC_PASSWORD: ${SONAR_CE_DB_PASSWORD}
+      SONAR_WEB_JAVAOPTS: "-Xmx1g -Xms512m"
+      SONAR_CE_JAVAOPTS: "-Xmx1536m -Xms512m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx1g -Xms1g"
+    mem_limit: 4g
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+      nproc: 8192
+    volumes:
+      - ./volumes/sonarqube_data:/opt/sonarqube/data
+      - ./volumes/sonarqube_extensions:/opt/sonarqube/extensions
+      - ./volumes/sonarqube_logs:/opt/sonarqube/logs
+      - ./volumes/sonarqube_temp:/opt/sonarqube/temp
+    ports:
+      - "9000:9000"
+
+  sonar-ce-pg:
+    image: postgres:17
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d ${SONAR_CE_DB_NAME} -U ${SONAR_CE_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    hostname: sonar-ce-pg
+    container_name: sonar-ce-pg
+    environment:
+      POSTGRES_USER: ${SONAR_CE_DB_USER}
+      POSTGRES_PASSWORD: ${SONAR_CE_DB_PASSWORD}
+      POSTGRES_DB: ${SONAR_CE_DB_NAME}
+    volumes:
+      - ./volumes/postgresql_data:/var/lib/postgresql/data

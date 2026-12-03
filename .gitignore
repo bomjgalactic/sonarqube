@@ -1,0 +1,9 @@
+.env
+volumes/
+odc-data/
+**/venv/
+**/__pycache__/
+**/reports/
+**/.pytest_cache/
+**/coverage.xml
+**/.scannerwork/
